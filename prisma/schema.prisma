@@ -1,0 +1,117 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  // Neon pooled connection string (host contains "-pooler") — used by the app at runtime
+  url       = env("DATABASE_URL")
+  // Neon direct connection string — used by `prisma migrate`
+  directUrl = env("DIRECT_URL")
+}
+
+/* ---------------------------- Lake Street data --------------------------- */
+
+model MenuItem {
+  id          Int      @id @default(autoincrement())
+  category    String
+  name        String
+  description String   @default("")
+  price       Decimal  @db.Decimal(6, 2)
+  position    Int      @default(0)
+  isAvailable Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([category, position])
+  @@map("menu_item")
+}
+
+enum ReservationStatus {
+  NEW
+  CONFIRMED
+  CANCELLED
+}
+
+model Reservation {
+  id        String            @id @default(cuid())
+  name      String
+  email     String
+  date      DateTime          @db.Date
+  guests    Int               @default(2)
+  status    ReservationStatus @default(NEW)
+  userId    String?
+  user      User?             @relation(fields: [userId], references: [id], onDelete: SetNull)
+  createdAt DateTime          @default(now())
+
+  @@index([date, status])
+  @@index([userId])
+  @@index([email])
+  @@map("reservation")
+}
+
+/* ------------------------------ Better Auth ------------------------------ */
+/* Core tables required by Better Auth (+ our own `role` column on user).     */
+
+model User {
+  id            String        @id
+  name          String
+  email         String        @unique
+  emailVerified Boolean       @default(false)
+  image         String?
+  role          String        @default("customer")
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+  sessions      Session[]
+  accounts      Account[]
+  reservations  Reservation[]
+
+  @@map("user")
+}
+
+model Session {
+  id        String   @id
+  expiresAt DateTime
+  token     String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("session")
+}
+
+model Account {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@index([userId])
+  @@map("account")
+}
+
+model Verification {
+  id         String    @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime? @default(now())
+  updatedAt  DateTime? @updatedAt
+
+  @@index([identifier])
+  @@map("verification")
+}

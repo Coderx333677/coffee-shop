@@ -1,0 +1,14 @@
+node_modules
+.next
+out
+dist
+.DS_Store
+.env
+.env.local
+.env.*.local
+*.tsbuildinfo
+next-env.d.ts
+.vercel
+.dev-server.log
+fixit.docx
+fixit_image*.png

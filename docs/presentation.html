@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Lake Street — 3D Architecture Presentation</title>
+<style>
+  :root {
+    --bg: #0c0805;
+    --panel: rgba(18, 12, 8, 0.92);
+    --cream: #f4ead8;
+    --dim: rgba(244, 234, 216, 0.68);
+    --mint: #8fd0b5;
+    --caramel: #d9a066;
+    --line: rgba(244, 234, 216, 0.14);
+    --serif: Georgia, "Times New Roman", serif;
+    --sans: system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; background: var(--bg); color: var(--cream); font-family: var(--sans); overflow: hidden; }
+  #app { position: fixed; inset: 0; }
+  canvas { display: block; }
+
+  /* Top bar */
+  header {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 20;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 16px 24px;
+    background: linear-gradient(180deg, rgba(12,8,5,.92), transparent);
+    pointer-events: none;
+  }
+  header .brand { font-family: var(--serif); font-size: 22px; letter-spacing: .02em; pointer-events: auto; }
+  header .brand em { color: var(--mint); font-style: normal; }
+  header .sub { font-size: 11px; text-transform: uppercase; letter-spacing: .18em; color: var(--dim); margin-top: 2px; }
+  nav.tabs { display: flex; gap: 8px; flex-wrap: wrap; pointer-events: auto; }
+  nav.tabs button {
+    background: transparent; border: 1px solid var(--line); color: var(--dim);
+    padding: 8px 14px; border-radius: 99px; font-size: 11px; letter-spacing: .12em;
+    text-transform: uppercase; cursor: pointer; transition: .25s;
+  }
+  nav.tabs button:hover { border-color: var(--mint); color: var(--cream); }
+  nav.tabs button.on { background: var(--mint); color: #10231b; border-color: var(--mint); font-weight: 600; }
+
+  /* Side panel */
+  aside#panel {
+    position: fixed; top: 72px; right: 16px; bottom: 16px; width: min(400px, 92vw);
+    z-index: 15; overflow: auto;
+    background: var(--panel); border: 1px solid var(--line); border-radius: 18px;
+    padding: 22px 22px 28px;
+    backdrop-filter: blur(14px);
+    transform: translateX(0); transition: opacity .3s;
+  }
+  aside#panel h2 { font-family: var(--serif); font-weight: 400; font-size: 26px; margin-bottom: 6px; }
+  aside#panel h2 em { color: var(--caramel); font-style: italic; }
+  aside#panel .tag {
+    display: inline-block; font-size: 10px; letter-spacing: .16em; text-transform: uppercase;
+    color: var(--mint); margin-bottom: 12px;
+  }
+  aside#panel p, aside#panel li { font-size: 13.5px; line-height: 1.65; color: var(--dim); }
+  aside#panel p + p, aside#panel ul { margin-top: 10px; }
+  aside#panel ul { padding-left: 18px; }
+  aside#panel li { margin-bottom: 6px; }
+  aside#panel li strong, aside#panel p strong { color: var(--cream); font-weight: 600; }
+  aside#panel .file {
+    display: block; font-family: ui-monospace, Consolas, monospace; font-size: 11.5px;
+    background: rgba(244,234,216,.06); border: 1px solid var(--line);
+    padding: 8px 10px; border-radius: 8px; margin-top: 10px; color: var(--caramel);
+    word-break: break-all;
+  }
+  aside#panel .why {
+    margin-top: 14px; padding: 12px 14px; border-left: 2px solid var(--mint);
+    background: rgba(143,208,181,.06); border-radius: 0 10px 10px 0;
+    font-size: 13px; color: var(--cream);
+  }
+  aside#panel .why b { color: var(--mint); font-size: 10px; letter-spacing: .14em; text-transform: uppercase; display: block; margin-bottom: 4px; }
+
+  /* Legend / hint */
+  #hint {
+    position: fixed; left: 24px; bottom: 20px; z-index: 15;
+    font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--dim);
+    background: var(--panel); border: 1px solid var(--line); border-radius: 99px;
+    padding: 10px 16px; backdrop-filter: blur(10px);
+  }
+  #hint span { color: var(--mint); }
+
+  /* Layer labels (HTML overlay projected) */
+  #labels { position: fixed; inset: 0; z-index: 10; pointer-events: none; overflow: hidden; }
+  .lbl {
+    position: absolute; transform: translate(-50%, -50%);
+    font-size: 11px; letter-spacing: .14em; text-transform: uppercase;
+    color: var(--cream); background: rgba(18,12,8,.75);
+    border: 1px solid var(--line); border-radius: 99px;
+    padding: 6px 12px; white-space: nowrap; cursor: pointer;
+    pointer-events: auto; transition: border-color .2s, color .2s, background .2s;
+    user-select: none;
+  }
+  .lbl:hover, .lbl.on { border-color: var(--mint); color: var(--mint); background: rgba(18,12,8,.95); }
+
+  /* Responsive */
+  @media (max-width: 720px) {
+    aside#panel { top: auto; right: 8px; left: 8px; bottom: 8px; width: auto; max-height: 42vh; }
+    nav.tabs { display: none; }
+    #hint { display: none; }
+  }
+
+  /* Scroll panel content polish */
+  aside#panel code { font-size: 12px; color: var(--caramel); }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+  .stat {
+    background: rgba(244,234,216,.05); border: 1px solid var(--line);
+    border-radius: 10px; padding: 10px 12px;
+  }
+  .stat b { display: block; font-family: var(--serif); font-size: 20px; font-weight: 400; color: var(--cream); }
+  .stat span { font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: var(--dim); }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="labels"></div>
+
+<header>
+  <div>
+    <div class="brand">Lake Street<em>.</em></div>
+    <div class="sub">Full-stack architecture · 3D tour</div>
+  </div>
+  <nav class="tabs" id="tabs">
+    <button data-view="stack" class="on">Layers</button>
+    <button data-view="flow">Data flow</button>
+    <button data-view="features">Features</button>
+    <button data-view="db">Database</button>
+    <button data-view="security">Security</button>
+  </nav>
+</header>
+
+<aside id="panel">
+  <div class="tag" id="p-tag">Overview</div>
+  <h2 id="p-title">Lake Street <em>Coffee</em></h2>
+  <div id="p-body">
+    <p>Next.js 15 full-stack coffee-shop site: <strong>WebGL scroll experience</strong>, live menu from Neon Postgres, Better Auth roles, reservations and an admin dashboard.</p>
+    <div class="grid2">
+      <div class="stat"><b>8</b><span>App routes</span></div>
+      <div class="stat"><b>6</b><span>DB models</span></div>
+      <div class="stat"><b>2</b><span>WebGL scenes</span></div>
+      <div class="stat"><b>3</b><span>Security layers</span></div>
+    </div>
+    <p style="margin-top:14px">Click any <strong>layer label</strong> in the 3D view, or use the tabs above to explore flow, features, database and security.</p>
+    <div class="why"><b>Why this stack</b>One framework for UI + API (Next.js), typed data (Prisma + TS), zero-config auth (Better Auth), serverless Postgres (Neon), CDN deploys (Vercel).</div>
+    <span class="file">docs/ARCHITECTURE.md — full written documentation</span>
+  </div>
+</aside>
+
+<div id="hint">Drag to <span>orbit</span> · scroll to <span>zoom</span> · click <span>labels</span></div>
+
+<script type="importmap">
+{ "imports": { "three": "https://unpkg.com/three@0.170.0/build/three.module.js", "three/addons/": "https://unpkg.com/three@0.170.0/examples/jsm/" } }
+</script>
+<script type="module">
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+
+/* ─────────────────────────── Content ─────────────────────────── */
+const CONTENT = {
+  overview: {
+    tag: "Overview",
+    title: 'Lake Street <em>Coffee</em>',
+    html: `
+      <p>Next.js 15 full-stack coffee-shop site: <strong>WebGL scroll experience</strong>, live menu from Neon Postgres, Better Auth roles, reservations and an admin dashboard.</p>
+      <div class="grid2">
+        <div class="stat"><b>8</b><span>App routes</span></div>
+        <div class="stat"><b>6</b><span>DB models</span></div>
+        <div class="stat"><b>2</b><span>WebGL scenes</span></div>
+        <div class="stat"><b>3</b><span>Security layers</span></div>
+      </div>
+      <p style="margin-top:14px">Click any <strong>layer label</strong> in the 3D view, or use the tabs above to explore flow, features, database and security.</p>
+      <div class="why"><b>Why this stack</b>One framework for UI + API (Next.js), typed data (Prisma + TS), zero-config auth (Better Auth), serverless Postgres (Neon), CDN deploys (Vercel).</div>
+      <span class="file">docs/ARCHITECTURE.md — full written documentation</span>`
+  },
+  client: {
+    tag: "Layer 1 · Client",
+    title: 'Presentation <em>layer</em>',
+    html: `
+      <p>What the browser receives and runs:</p>
+      <ul>
+        <li><strong>Server-rendered HTML</strong> from App Router pages + Tailwind utilities</li>
+        <li><strong>SiteShell</strong> — loader, progress bar, custom cursor, fixed nav, <code>#gl</code> canvas, <code>#smooth</code> wrapper</li>
+        <li><strong>Client islands</strong> — MenuSection tabs, ReservationForm, AuthForm, SignOutButton</li>
+        <li><strong>Better Auth React client</strong> for sign-in/up/out</li>
+      </ul>
+      <div class="why"><b>Why RSC-first</b>Static marketing HTML ships almost no JS; only interactive islands hydrate — fast first paint on mobile.</div>
+      <span class="file">src/app/** · src/components/** · src/app/globals.css</span>`
+  },
+  experience: {
+    tag: "Layer 1 · Experience",
+    title: 'Scroll <em>engine</em> + WebGL',
+    html: `
+      <p><strong>experience.ts</strong> boots from one <code>useEffect</code> in SiteShell:</p>
+      <ul>
+        <li><strong>Smooth scroll</strong> — native scrollY → damped <code>translate3d</code> on #smooth</li>
+        <li><strong>One-gesture paging</strong> — wheel/keys/swipe snap section-to-section (≥900px only; phones scroll free)</li>
+        <li><strong>Reveals, counters, cursor, nav hide, marquee parallax, loader</strong></li>
+      </ul>
+      <p style="margin-top:10px"><strong>Two independent WebGL contexts:</strong></p>
+      <ul>
+        <li><code>#gl</code> — video planes (hero/pairing/space), procedural latte cup, 64 instanced beans</li>
+        <li><code>#ring</code> — kitchen 3D photo carousel (drag to spin)</li>
+      </ul>
+      <div class="why"><b>Why imperative WebGL</b>Per-frame shader work + damped transforms can't live in React state; one rAF loop owns the scene, React only mounts/unmounts it.</div>
+      <span class="file">src/lib/experience.ts · src/lib/webgl/createGL.ts · src/lib/webgl/initRing.ts</span>`
+  },
+  server: {
+    tag: "Layer 2 · Server",
+    title: 'Application <em>layer</em>',
+    html: `
+      <p>All business logic runs on the server:</p>
+      <ul>
+        <li><strong>Server Components</strong> — pages fetch data (menu, reservations) with zero client JS</li>
+        <li><strong>Server Actions + Zod</strong> — reserve, cancel, admin CRUD (typed mutations, no REST layer)</li>
+        <li><strong>session.ts</strong> — <code>getSession</code> · <code>requireUser</code> · <code>requireAdmin</code></li>
+        <li><strong>getMenu()</strong> — DB → grouped menu, fallback to bundled data</li>
+        <li><strong>Better Auth</strong> — <code>auth.ts</code> config + <code>/api/auth/[...all]</code> handler</li>
+      </ul>
+      <div class="why"><b>Why server actions</b>Mutations stay next to the UI that triggers them, share TypeScript types, and automatically revalidate ISR caches.</div>
+      <span class="file">src/app/actions.ts · admin/actions.ts · lib/session.ts · lib/auth.ts · lib/menu.ts</span>`
+  },
+  middleware: {
+    tag: "Layer 2 · Edge",
+    title: 'Middleware <em>gate</em>',
+    html: `
+      <p><strong>middleware.ts</strong> runs at the edge before every matched request:</p>
+      <ul>
+        <li>Matchers: <code>/admin/:path*</code>, <code>/account/:path*</code></li>
+        <li>No session <em>cookie</em> → redirect <code>/login?next=…</code></li>
+        <li>Cookie present → pass through (optimistic)</li>
+      </ul>
+      <p style="margin-top:10px">The <strong>real</strong> role check always happens later in <code>requireAdmin()</code> / each admin action — middleware is only the first bounce.</p>
+      <div class="why"><b>Why two gates</b>Edge middleware is cheap and filters bots early; server-side role checks are authoritative (cookies can be forged — DB session cannot).</div>
+      <span class="file">src/middleware.ts</span>`
+  },
+  data: {
+    tag: "Layer 3 · Data",
+    title: 'Prisma + <em>Neon</em>',
+    html: `
+      <p>Single PostgreSQL database (Neon serverless) accessed only through Prisma:</p>
+      <ul>
+        <li><strong>Pooled</strong> <code>DATABASE_URL</code> — app runtime</li>
+        <li><strong>Direct</strong> <code>DIRECT_URL</code> — <code>prisma migrate</code> only</li>
+        <li>Singleton client (dev HMR-safe) in <code>lib/prisma.ts</code></li>
+        <li><code>isDbConfigured</code> gates menu fallback when env missing</li>
+      </ul>
+      <div class="why"><b>Why Neon</b>Serverless Postgres scales to zero, pooled connections suit Vercel lambdas, free tier is enough for this app.</div>
+      <span class="file">prisma/schema.prisma · src/lib/prisma.ts</span>`
+  },
+  hosting: {
+    tag: "Layer 4 · Platform",
+    title: 'Vercel + <em>GitHub CI</em>',
+    html: `
+      <p><strong>Vercel</strong> — Next.js native hosting:</p>
+      <ul>
+        <li>Push <code>main</code> → production; PR → preview URL</li>
+        <li><code>vercel.json</code> — 1-year immutable cache on <code>/assets/*</code> (36 MB videos)</li>
+        <li>Env vars per environment</li>
+      </ul>
+      <p style="margin-top:10px"><strong>GitHub Actions CI</strong> on every PR:</p>
+      <ul>
+        <li><code>prisma validate</code> → <code>lint</code> → <code>typecheck</code> → <code>build</code></li>
+        <li>Dummy env — build works without a real DB (menu fallback)</li>
+      </ul>
+      <div class="why"><b>Why this CI order</b>Cheapest checks first (schema, style, types) before the expensive <code>next build</code> — fail fast.</div>
+      <span class="file">vercel.json · .github/workflows/ci.yml</span>`
+  },
+
+  /* Views (tab content) */
+  flow: {
+    tag: "Data flow",
+    title: 'Request <em>paths</em>',
+    html: `
+      <p><strong>1 · Homepage (ISR)</strong></p>
+      <ul>
+        <li>CDN serves cached HTML (&lt; 5 min old)</li>
+        <li>Stale → <code>getMenu()</code> → Neon → group → HTML</li>
+        <li>DB down → bundled <code>FALLBACK_MENU</code></li>
+      </ul>
+      <p style="margin-top:10px"><strong>2 · Sign-up → admin</strong></p>
+      <ul>
+        <li>AuthForm → <code>/api/auth/sign-up</code></li>
+        <li>Hook sets <code>role = admin</code> if email ∈ ADMIN_EMAILS</li>
+        <li>Session cookie → subsequent requests pass middleware</li>
+      </ul>
+      <p style="margin-top:10px"><strong>3 · Reservation lifecycle</strong></p>
+      <ul>
+        <li><code>NEW</code> → admin Confirm → <code>CONFIRMED</code></li>
+        <li><code>NEW|CONFIRMED</code> → admin or guest → <code>CANCELLED</code></li>
+      </ul>
+      <p style="margin-top:10px"><strong>4 · Admin menu edit → live site</strong></p>
+      <ul>
+        <li>Action → <code>requireAdmin</code> → Prisma write → <code>revalidatePath("/")</code></li>
+        <li>Next visitor sees fresh HTML instantly</li>
+      </ul>
+      <span class="file">See ARCHITECTURE.md §5 for sequence diagrams</span>`
+  },
+  features: {
+    tag: "Features",
+    title: 'What each piece <em>does</em>',
+    html: `
+      <ul>
+        <li><strong>Marketing site</strong> — 7 sections, smooth scroll, WebGL videos, 3D cup, beans, photo ring</li>
+        <li><strong>Menu</strong> — live from DB, 5-min ISR, admin instant refresh, offline fallback</li>
+        <li><strong>Auth</strong> — email/password, roles admin|customer, open-redirect-safe redirects</li>
+        <li><strong>Reservations</strong> — public Zod-validated form + honeypot; guests list/cancel own</li>
+        <li><strong>Admin</strong> — stats, confirm/cancel bookings, full menu CRUD</li>
+        <li><strong>SEO</strong> — metadata, robots (blocks /admin,/account), sitemap</li>
+      </ul>
+      <div class="why"><b>Sections</b>Hero → Marquee → Story → Pairing → Space → Kitchen → Menu → Visit</div>
+      <span class="file">src/components/sections/* · src/app/**</span>`
+  },
+  db: {
+    tag: "Database",
+    title: 'Six <em>models</em>',
+    html: `
+      <ul>
+        <li><strong>User</strong> — auth identity + <code>role</code> (admin/customer)</li>
+        <li><strong>Session / Account / Verification</strong> — Better Auth core (password hash in Account)</li>
+        <li><strong>Reservation</strong> — name, email, date, guests, status enum, optional userId</li>
+        <li><strong>MenuItem</strong> — category, name, price Decimal(6,2), position, isAvailable</li>
+      </ul>
+      <p style="margin-top:10px">Relations: User 1—N Session, Account, Reservation (SetNull on delete).</p>
+      <div class="why"><b>Indexes</b>reservation(date,status) · reservation(userId) · reservation(email) · menu_item(category,position) · session(token unique)</div>
+      <span class="file">prisma/schema.prisma · prisma/migrations/</span>`
+  },
+  security: {
+    tag: "Security",
+    title: 'Three <em>gates</em>',
+    html: `
+      <ul>
+        <li><strong>1 · Middleware</strong> — cookie presence at edge → bounce to /login</li>
+        <li><strong>2 · Layout</strong> — <code>requireAdmin()</code> validates session + role from DB</li>
+        <li><strong>3 · Actions</strong> — every admin mutation re-checks role server-side</li>
+      </ul>
+      <p style="margin-top:10px">Plus:</p>
+      <ul>
+        <li><code>role.input: false</code> — client cannot set admin</li>
+        <li>Honeypot field on public reservation form</li>
+        <li><code>safeNext()</code> blocks open redirects</li>
+        <li>robots noindex on /admin, /account, /api</li>
+        <li>.env* gitignored; CI uses dummy secrets</li>
+      </ul>
+      <span class="file">src/middleware.ts · lib/session.ts · lib/auth.ts</span>`
+  }
+};
+
+/* ─────────────────────────── Three.js setup ─────────────────────────── */
+const container = document.getElementById("app");
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+container.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.fog = new THREE.FogExp2(0x0c0805, 0.018);
+
+const camera = new THREE.PerspectiveCamera(42, innerWidth / innerHeight, 0.1, 200);
+camera.position.set(14, 10, 22);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.06;
+controls.minDistance = 10;
+controls.maxDistance = 48;
+controls.maxPolarAngle = Math.PI * 0.55;
+controls.target.set(0, 4, 0);
+
+/* Lights */
+scene.add(new THREE.AmbientLight(0xffffff, 0.45));
+const key = new THREE.DirectionalLight(0xffe2bd, 1.4);
+key.position.set(8, 16, 10);
+scene.add(key);
+const rim = new THREE.DirectionalLight(0x8fd0b5, 0.5);
+rim.position.set(-10, 6, -8);
+scene.add(rim);
+
+/* Ground grid */
+const grid = new THREE.GridHelper(60, 30, 0x2a1c12, 0x1a120c);
+grid.position.y = -0.01;
+scene.add(grid);
+
+/* ── Layer definitions ── */
+const LAYERS = [
+  { id: "client",      y: 0.0, color: 0xd9a066, label: "1 · Presentation (RSC + Tailwind + client islands)" },
+  { id: "experience",  y: 2.2, color: 0xe8c4a0, label: "1b · Experience (scroll engine + WebGL ×2)" },
+  { id: "server",      y: 4.4, color: 0x8fd0b5, label: "2 · Application (RSC, actions, auth, menu)" },
+  { id: "middleware",  y: 6.4, color: 0x6eb89a, label: "2b · Edge middleware (cookie gate)" },
+  { id: "data",        y: 8.4, color: 0x7eb8d4, label: "3 · Data (Prisma → Neon Postgres)" },
+  { id: "hosting",     y: 10.4, color: 0xc4a8e0, label: "4 · Platform (Vercel + GitHub CI)" },
+];
+
+const layerGroup = new THREE.Group();
+scene.add(layerGroup);
+const meshes = [];
+const labelEls = [];
+
+const panel = document.getElementById("panel");
+const pTag = document.getElementById("p-tag");
+const pTitle = document.getElementById("p-title");
+const pBody = document.getElementById("p-body");
+const labelsRoot = document.getElementById("labels");
+
+function showContent(key) {
+  const c = CONTENT[key] || CONTENT.overview;
+  pTag.textContent = c.tag;
+  pTitle.innerHTML = c.title;
+  pBody.innerHTML = c.html;
+  document.querySelectorAll(".lbl").forEach(el => el.classList.toggle("on", el.dataset.id === key));
+}
+
+LAYERS.forEach((L, i) => {
+  const w = 16 - i * 0.9;
+  const d = 9 - i * 0.5;
+  const geo = new THREE.BoxGeometry(w, 1.1, d);
+  const mat = new THREE.MeshStandardMaterial({
+    color: L.color,
+    metalness: 0.25,
+    roughness: 0.45,
+    transparent: true,
+    opacity: 0.88,
+    emissive: L.color,
+    emissiveIntensity: 0.08,
+  });
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.position.y = L.y + 0.55;
+  mesh.userData = { id: L.id, baseY: mesh.position.y, idx: i };
+  layerGroup.add(mesh);
+  meshes.push(mesh);
+
+  /* Edge glow strip */
+  const edge = new THREE.LineSegments(
+    new THREE.EdgesGeometry(geo),
+    new THREE.LineBasicMaterial({ color: 0xf4ead8, transparent: true, opacity: 0.25 })
+  );
+  edge.position.copy(mesh.position);
+  layerGroup.add(edge);
+  mesh.userData.edge = edge;
+
+  /* HTML label */
+  const el = document.createElement("div");
+  el.className = "lbl";
+  el.textContent = L.label;
+  el.dataset.id = L.id;
+  el.addEventListener("click", () => {
+    showContent(L.id);
+    focusLayer(i);
+  });
+  labelsRoot.appendChild(el);
+  labelEls.push({ el, mesh });
+});
+
+/* Floating particles (beans vibe) */
+const pCount = 120;
+const pGeo = new THREE.BufferGeometry();
+const pPos = new Float32Array(pCount * 3);
+for (let i = 0; i < pCount; i++) {
+  pPos[i * 3] = (Math.random() - 0.5) * 40;
+  pPos[i * 3 + 1] = Math.random() * 16;
+  pPos[i * 3 + 2] = (Math.random() - 0.5) * 28;
+}
+pGeo.setAttribute("position", new THREE.BufferAttribute(pPos, 3));
+const points = new THREE.Points(pGeo, new THREE.PointsMaterial({
+  color: 0xd9a066, size: 0.12, transparent: true, opacity: 0.55, sizeAttenuation: true
+}));
+scene.add(points);
+
+/* Flow arrows view: extra group of curved arrows between layers */
+const flowGroup = new THREE.Group();
+flowGroup.visible = false;
+scene.add(flowGroup);
+
+function makeArrow(fromY, toY, x, color) {
+  const curve = new THREE.QuadraticBezierCurve3(
+    new THREE.Vector3(x, fromY, 4.5),
+    new THREE.Vector3(x + 2.5, (fromY + toY) / 2, 6),
+    new THREE.Vector3(x, toY, 4.5)
+  );
+  const pts = curve.getPoints(24);
+  const geo = new THREE.BufferGeometry().setFromPoints(pts);
+  const line = new THREE.Line(geo, new THREE.LineBasicMaterial({ color, transparent: true, opacity: 0.85 }));
+  flowGroup.add(line);
+  /* cone head */
+  const end = curve.getPoint(1);
+  const prev = curve.getPoint(0.92);
+  const dir = end.clone().sub(prev).normalize();
+  const cone = new THREE.Mesh(
+    new THREE.ConeGeometry(0.22, 0.55, 8),
+    new THREE.MeshBasicMaterial({ color })
+  );
+  cone.position.copy(end);
+  cone.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+  flowGroup.add(cone);
+}
+/* Browser → server → data arrows */
+makeArrow(1.5, 4.5, -4, 0xd9a066);
+makeArrow(5.5, 8.5, -4, 0x8fd0b5);
+makeArrow(5.0, 9.5, 5, 0x7eb8d4);
+makeArrow(2.5, 10.5, 0, 0xc4a8e0);
+
+/* DB cylinder for db view accent */
+const dbGroup = new THREE.Group();
+dbGroup.visible = false;
+scene.add(dbGroup);
+{
+  const cyl = new THREE.Mesh(
+    new THREE.CylinderGeometry(2.2, 2.2, 1.6, 32),
+    new THREE.MeshStandardMaterial({ color: 0x7eb8d4, metalness: 0.4, roughness: 0.35, emissive: 0x7eb8d4, emissiveIntensity: 0.15 })
+  );
+  cyl.position.set(14, 8.9, 0);
+  dbGroup.add(cyl);
+  for (let i = 0; i < 3; i++) {
+    const ring = new THREE.Mesh(
+      new THREE.TorusGeometry(2.2, 0.08, 8, 48),
+      new THREE.MeshBasicMaterial({ color: 0xf4ead8 })
+    );
+    ring.rotation.x = Math.PI / 2;
+    ring.position.set(14, 8.4 + i * 0.5, 0);
+    dbGroup.add(ring);
+  }
+}
+
+/* Shield for security view */
+const secGroup = new THREE.Group();
+secGroup.visible = false;
+scene.add(secGroup);
+{
+  const shape = new THREE.Shape();
+  shape.moveTo(0, 1.6);
+  shape.lineTo(1.3, 1.0);
+  shape.lineTo(1.3, -0.2);
+  shape.lineTo(0, -1.4);
+  shape.lineTo(-1.3, -0.2);
+  shape.lineTo(-1.3, 1.0);
+  shape.closePath();
+  const geo = new THREE.ExtrudeGeometry(shape, { depth: 0.25, bevelEnabled: true, bevelSize: 0.06, bevelThickness: 0.06 });
+  const shield = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({
+    color: 0x8fd0b5, metalness: 0.5, roughness: 0.3, emissive: 0x8fd0b5, emissiveIntensity: 0.2
+  }));
+  shield.position.set(-14, 7, 0);
+  shield.rotation.y = 0.4;
+  secGroup.add(shield);
+  /* three gate bars */
+  for (let i = 0; i < 3; i++) {
+    const bar = new THREE.Mesh(
+      new THREE.BoxGeometry(2.4, 0.28, 0.28),
+      new THREE.MeshBasicMaterial({ color: 0xf4ead8 })
+    );
+    bar.position.set(-14, 7.7 - i * 0.7, 0.5);
+    secGroup.add(bar);
+  }
+}
+
+/* View presets */
+const VIEWS = {
+  stack:     { cam: [14, 10, 22], target: [0, 5, 0], flow: false, db: false, sec: false, content: "overview" },
+  flow:      { cam: [0, 8, 30],   target: [0, 5, 0], flow: true,  db: false, sec: false, content: "flow" },
+  features:  { cam: [18, 8, 18],  target: [0, 4, 0], flow: false, db: false, sec: false, content: "features" },
+  db:        { cam: [10, 10, 24], target: [4, 8, 0], flow: false, db: true,  sec: false, content: "db" },
+  security:  { cam: [-8, 9, 24],  target: [-4, 6, 0],flow: false, db: false, sec: true,  content: "security" },
+};
+
+let camAnim = null;
+function setView(name) {
+  const v = VIEWS[name] || VIEWS.stack;
+  flowGroup.visible = v.flow;
+  dbGroup.visible = v.db;
+  secGroup.visible = v.sec;
+  showContent(v.content);
+  camAnim = {
+    t: 0,
+    fromCam: camera.position.clone(),
+    toCam: new THREE.Vector3(...v.cam),
+    fromT: controls.target.clone(),
+    toT: new THREE.Vector3(...v.target),
+  };
+  document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("on", b.dataset.view === name));
+}
+
+function focusLayer(idx) {
+  const y = LAYERS[idx].y + 0.5;
+  camAnim = {
+    t: 0,
+    fromCam: camera.position.clone(),
+    toCam: new THREE.Vector3(10, y + 6, 16),
+    fromT: controls.target.clone(),
+    toT: new THREE.Vector3(0, y, 0),
+  };
+}
+
+/* Tabs */
+document.getElementById("tabs").addEventListener("click", (e) => {
+  const btn = e.target.closest("button[data-view]");
+  if (btn) setView(btn.dataset.view);
+});
+
+/* Raycast click on meshes */
+const ray = new THREE.Raycaster();
+const mouse = new THREE.Vector2();
+renderer.domElement.addEventListener("pointerdown", (e) => {
+  mouse.x = (e.clientX / innerWidth) * 2 - 1;
+  mouse.y = -(e.clientY / innerHeight) * 2 + 1;
+  ray.setFromCamera(mouse, camera);
+  const hits = ray.intersectObjects(meshes);
+  if (hits.length) {
+    const id = hits[0].object.userData.id;
+    showContent(id);
+    focusLayer(hits[0].object.userData.idx);
+  }
+});
+
+/* Project labels */
+const v3 = new THREE.Vector3();
+function updateLabels() {
+  labelEls.forEach(({ el, mesh }) => {
+    v3.copy(mesh.position);
+    v3.x += mesh.geometry.parameters.width / 2 + 0.5;
+    v3.project(camera);
+    const x = (v3.x * 0.5 + 0.5) * innerWidth;
+    const y = (-v3.y * 0.5 + 0.5) * innerHeight;
+    const visible = v3.z < 1 && x > -50 && x < innerWidth + 50;
+    el.style.display = visible ? "block" : "none";
+    el.style.left = x + "px";
+    el.style.top = y + "px";
+  });
+}
+
+/* Animate */
+const clock = new THREE.Clock();
+function tick() {
+  requestAnimationFrame(tick);
+  const t = clock.getElapsedTime();
+
+  /* camera tween */
+  if (camAnim) {
+    camAnim.t = Math.min(1, camAnim.t + 0.035);
+    const k = 1 - Math.pow(1 - camAnim.t, 3);
+    camera.position.lerpVectors(camAnim.fromCam, camAnim.toCam, k);
+    controls.target.lerpVectors(camAnim.fromT, camAnim.toT, k);
+    if (camAnim.t >= 1) camAnim = null;
+  }
+
+  /* subtle float */
+  meshes.forEach((m, i) => {
+    m.position.y = m.userData.baseY + Math.sin(t * 0.7 + i) * 0.06;
+    if (m.userData.edge) m.userData.edge.position.y = m.position.y;
+  });
+
+  points.rotation.y = t * 0.02;
+  if (dbGroup.visible) dbGroup.rotation.y = t * 0.3;
+  if (secGroup.visible) secGroup.children[0].rotation.y = 0.4 + Math.sin(t) * 0.15;
+
+  controls.update();
+  updateLabels();
+  renderer.render(scene, camera);
+}
+tick();
+
+/* Resize */
+addEventListener("resize", () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+
+/* Init */
+showContent("overview");
+</script>
+</body>
+</html>
