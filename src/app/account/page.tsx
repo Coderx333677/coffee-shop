@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { SignOutButton } from "@/components/auth/SignOutButton";
 import { prisma } from "@/lib/prisma";
 import { isAdmin, requireUser } from "@/lib/session";
@@ -20,9 +21,9 @@ export default async function AccountPage() {
   return (
     <main className="mx-auto max-w-[820px] px-5 py-14">
       <header className="mb-10 flex flex-wrap items-center justify-between gap-4">
-        <a href="/" className="font-serif text-[24px] font-semibold">
+        <Link href="/" className="font-serif text-[24px] font-semibold">
           Lake Street<em className="text-mint">.</em>
-        </a>
+        </Link>
         <div className="flex items-center gap-3">
           {isAdmin(user as { role?: unknown }) && (
             <a className="btn btn-sm" href="/admin">
@@ -39,7 +40,7 @@ export default async function AccountPage() {
       <h2 className="!mb-4 !text-[28px]">Your reservations</h2>
       {reservations.length === 0 ? (
         <p>
-          Nothing booked yet. <a className="text-mint underline" href="/#visit">Save a seat</a> and it will show up here.
+          Nothing booked yet. <Link className="text-mint underline" href="/#visit">Save a seat</Link> and it will show up here.
         </p>
       ) : (
         <ul className="divide-y divide-[var(--line)] border-y border-line">
