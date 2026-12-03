@@ -2,6 +2,9 @@
 
 Smooth-scrolling, WebGL-powered coffee shop site, now a full-stack app: public site, reservations, guest accounts and an admin dashboard.
 
+## Preview
+https://coffee-shop-sigma-six.vercel.app/
+
 ## 📚 Documentation
 
 | Doc | What it is |
